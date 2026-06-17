@@ -1,6 +1,7 @@
 "use client";
 
 import { trackItemClick } from "../VisitTracker";
+import { pullAllStateFromServer } from "../clientState";
 
 import { useEffect, useState } from "react";
 
@@ -35,6 +36,10 @@ export default function PricesPage() {
   const [category, setCategory] = useState("");
 
   useEffect(() => {
+    let cancelled = false;
+    async function initPageData() {
+      await pullAllStateFromServer();
+      if (cancelled) return;
     const user = JSON.parse(localStorage.getItem("mhxy_current_user") || "null");
     const access = JSON.parse(localStorage.getItem("mhxy_current_access") || "null");
     const allServers = JSON.parse(localStorage.getItem("mhxy_servers") || '["天府之国"]');
@@ -65,6 +70,10 @@ export default function PricesPage() {
         }))
       );
     }
+
+    }
+    initPageData();
+    return () => { cancelled = true; };
   }, []);
 
   function changeServer(server: string) {
