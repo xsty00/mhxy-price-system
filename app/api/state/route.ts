@@ -1,59 +1,42 @@
-import { NextResponse } from "next/server";
-import { db, ensureAppStateTable } from "../../../lib/db";
+import { NextRequest, NextResponse } from "next/server";
+import { ensureStateTable, getPool } from "../../../lib/mysql";
 
-const ALLOWED_KEYS = new Set([
-  "mhxy_servers",
-  "mhxy_categories",
-  "mhxy_items",
-  "mhxy_users",
-  "mhxy_passcodes",
-  "mhxy_operation_logs",
-  "mhxy_visit_logs",
-  "mhxy_price_history",
-  "mhxy_calculator_records",
-]);
+const EMPTY_STATE = {
+  servers: ["天府之国"],
+  categories: [],
+  items: [],
+  users: [],
+  passcodes: [],
+  operationLogs: [],
+  visitLogs: [],
+  priceHistory: [],
+  calculatorRecords: [],
+};
 
-function safeJsonParse(value: any) {
-  try {
-    return JSON.parse(String(value));
-  } catch {
-    return null;
-  }
-}
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    await ensureAppStateTable();
-    const [rows] = await db.query<any[]>("SELECT state_key, state_value FROM app_state");
-    const data: Record<string, any> = {};
-    for (const row of rows) {
-      if (ALLOWED_KEYS.has(row.state_key)) {
-        data[row.state_key] = safeJsonParse(row.state_value);
-      }
-    }
-    return NextResponse.json({ ok: true, data });
+    await ensureStateTable();
+    const [rows] = await getPool().query<any[]>("SELECT data FROM app_state WHERE id = 1 LIMIT 1");
+    const data = rows?.[0]?.data;
+    return NextResponse.json({ ok: true, data: data || EMPTY_STATE });
   } catch (error: any) {
     return NextResponse.json({ ok: false, error: error?.message || "state get failed" }, { status: 500 });
   }
 }
 
-export async function POST(req: Request) {
+export async function POST(request: NextRequest) {
   try {
-    await ensureAppStateTable();
-    const body = await req.json();
-    const payload: Record<string, any> = body?.data || {};
-    const entries = Object.entries(payload).filter(([key]) => ALLOWED_KEYS.has(key));
-
-    for (const [key, value] of entries) {
-      await db.query(
-        `INSERT INTO app_state (state_key, state_value)
-         VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE state_value = VALUES(state_value), updated_at = CURRENT_TIMESTAMP`,
-        [key, JSON.stringify(value ?? null)]
-      );
-    }
-
-    return NextResponse.json({ ok: true, saved: entries.length });
+    const body = await request.json();
+    const data = body?.data || EMPTY_STATE;
+    await ensureStateTable();
+    await getPool().query(
+      `INSERT INTO app_state (id, data) VALUES (1, CAST(? AS JSON))
+       ON DUPLICATE KEY UPDATE data = CAST(VALUES(data) AS JSON), updated_at = CURRENT_TIMESTAMP`,
+      [JSON.stringify(data)]
+    );
+    return NextResponse.json({ ok: true });
   } catch (error: any) {
     return NextResponse.json({ ok: false, error: error?.message || "state save failed" }, { status: 500 });
   }

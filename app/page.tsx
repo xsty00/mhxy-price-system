@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { trackItemClick } from "./VisitTracker";
-import { pullAllStateFromServer } from "./clientState";
 
 
 function todayCN() {
@@ -220,10 +219,6 @@ export default function Home() {
   const [period, setPeriod] = useState<Period>("week");
 
   useEffect(() => {
-    let cancelled = false;
-    async function initPageData() {
-      await pullAllStateFromServer();
-      if (cancelled) return;
     const user = readJson("mhxy_current_user", null);
     const admin = readJson("mhxy_current_admin", null);
     const currentUser = isAdmin(admin) ? admin : user;
@@ -251,10 +246,6 @@ export default function Home() {
 
     setItems(savedItems);
     setHistory(readJson("mhxy_price_history", []));
-
-    }
-    initPageData();
-    return () => { cancelled = true; };
   }, []);
 
   function changeServer(server: string) {

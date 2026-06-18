@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { pullAllStateFromServer, saveStateValue } from "../clientState";
 import { useRouter } from "next/navigation";
 
 function makeSessionId() {
@@ -40,18 +39,11 @@ export default function AccessPage() {
   const [passcodes, setPasscodes] = useState<any[]>([]);
 
   useEffect(() => {
-    let cancelled = false;
-    async function initAccess() {
-      await pullAllStateFromServer();
-      if (cancelled) return;
     const raw = JSON.parse(localStorage.getItem("mhxy_passcodes") || "[]");
     const fixed = Array.isArray(raw) ? raw.map(normalizePasscode).filter((p: any) => p.code) : [];
 
     setPasscodes(fixed);
-    saveStateValue("mhxy_passcodes", fixed);
-    }
-    initAccess();
-    return () => { cancelled = true; };
+    localStorage.setItem("mhxy_passcodes", JSON.stringify(fixed));
   }, []);
 
   const preview = useMemo(() => {
@@ -63,8 +55,7 @@ export default function AccessPage() {
 
   const availableServers = preview?.serverNames || [];
 
-  async function enterSite() {
-    await pullAllStateFromServer();
+  function enterSite() {
     const value = normalizeCode(code);
 
     if (!value) {

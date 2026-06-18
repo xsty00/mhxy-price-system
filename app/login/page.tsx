@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { pullAllStateFromServer, pushAllStateToServer, saveStateValue } from "../clientState";
 
 const SUPER_ADMIN = {
   id: 1,
@@ -80,7 +79,7 @@ function seedSuperAdmin() {
   const servers = JSON.parse(localStorage.getItem("mhxy_servers") || "[]");
 
   if (!Array.isArray(servers) || servers.length === 0) {
-    saveStateValue("mhxy_servers", ["天府之国"]);
+    localStorage.setItem("mhxy_servers", JSON.stringify(["天府之国"]));
   }
 
   const rawUsers = JSON.parse(localStorage.getItem("mhxy_users") || "[]");
@@ -92,7 +91,7 @@ function seedSuperAdmin() {
     return username !== SUPER_ADMIN.username && account !== SUPER_ADMIN.account;
   });
 
-  saveStateValue("mhxy_users", [SUPER_ADMIN, ...others]);
+  localStorage.setItem("mhxy_users", JSON.stringify([SUPER_ADMIN, ...others]));
 }
 
 export default function LoginPage() {
@@ -101,15 +100,7 @@ export default function LoginPage() {
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
 
-  useEffect(() => {
-    pullAllStateFromServer().then(() => {
-      seedSuperAdmin();
-      pushAllStateToServer();
-    });
-  }, []);
-
-  async function login() {
-    await pullAllStateFromServer();
+  function login() {
     seedSuperAdmin();
 
     const inputAccount = normalizeLower(account);

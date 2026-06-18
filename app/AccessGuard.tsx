@@ -148,7 +148,19 @@ export default function AccessGuard({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     setReady(false);
-    verifyAccess(false);
+
+    let cancelled = false;
+
+    const runVerify = () => {
+      if (!cancelled) verifyAccess(false);
+    };
+
+    if (window.__MHXY_STATE_SYNC_READY) {
+      runVerify();
+    } else {
+      window.addEventListener("mhxy-state-ready", runVerify, { once: true });
+      window.setTimeout(runVerify, 1000);
+    }
 
     const timer = window.setInterval(() => {
       verifyAccess(false);
@@ -175,7 +187,9 @@ export default function AccessGuard({ children }: { children: React.ReactNode })
     window.addEventListener("storage", onStorage);
 
     return () => {
+      cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener("mhxy-state-ready", runVerify);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("storage", onStorage);

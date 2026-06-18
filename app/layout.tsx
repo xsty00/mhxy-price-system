@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import AccessGuard from "./AccessGuard";
 import VisitTracker from "./VisitTracker";
+import StateSyncer from "./StateSyncer";
 
 export const metadata: Metadata = {
   title: "志彬刷子宝",
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="zh-CN">
       <body>
+        <StateSyncer />
         <VisitTracker />
         <AccessGuard>
           <header className="site-header">

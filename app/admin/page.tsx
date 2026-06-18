@@ -4,7 +4,6 @@ import * as XLSX from "xlsx";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { pullAllStateFromServer, pushAllStateToServer, saveStateValue } from "../clientState";
 
 
 function todayCN() {
@@ -211,11 +210,6 @@ export default function AdminPage() {
   const [passServers, setPassServers] = useState<string[]>(["天府之国"]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function initAdmin() {
-      await pullAllStateFromServer();
-      if (cancelled) return;
     const admin =
       JSON.parse(localStorage.getItem("mhxy_current_admin") || "null") ||
       JSON.parse(localStorage.getItem("mhxy_current_user") || "null");
@@ -312,15 +306,6 @@ export default function AdminPage() {
       const first = PERMISSIONS.find(item => fixedAdmin.permissions?.[item.key]);
       setModule(first?.key || "none");
     }
-
-
-      pushAllStateToServer();
-    }
-
-    initAdmin();
-    return () => {
-      cancelled = true;
-    };
   }, [router]);
 
   const isSuperAdmin = current?.role === "superadmin";
@@ -362,32 +347,32 @@ export default function AdminPage() {
     ];
 
     setLogs(next);
-    saveStateValue("mhxy_operation_logs", next);
+    localStorage.setItem("mhxy_operation_logs", JSON.stringify(next));
   }
 
   function saveServers(next: string[]) {
     setServers(next);
-    saveStateValue("mhxy_servers", next);
+    localStorage.setItem("mhxy_servers", JSON.stringify(next));
   }
 
   function saveCategories(next: Category[]) {
     setCategories(next);
-    saveStateValue("mhxy_categories", next);
+    localStorage.setItem("mhxy_categories", JSON.stringify(next));
   }
 
   function saveItems(next: Item[]) {
     setItems(next);
-    saveStateValue("mhxy_items", next);
+    localStorage.setItem("mhxy_items", JSON.stringify(next));
   }
 
   function saveUsers(next: User[]) {
     setUsers(next);
-    saveStateValue("mhxy_users", next);
+    localStorage.setItem("mhxy_users", JSON.stringify(next));
   }
 
   function savePasscodes(next: Passcode[]) {
     setPasscodes(next);
-    saveStateValue("mhxy_passcodes", next);
+    localStorage.setItem("mhxy_passcodes", JSON.stringify(next));
   }
 
   function changeServer(server: string) {
@@ -677,7 +662,7 @@ export default function AdminPage() {
       }
     });
 
-    saveStateValue("mhxy_price_history", nextHistory);
+    localStorage.setItem("mhxy_price_history", JSON.stringify(nextHistory));
   }
 
   function saveItemChanges() {
@@ -1419,7 +1404,7 @@ function deleteItem(id: number) {
     if (Object.keys(storage).length > 0) {
       Object.entries(storage).forEach(([key, value]) => {
         if (value === null || value === undefined) return;
-        saveStateValue(key, value);
+        localStorage.setItem(key, JSON.stringify(value));
       });
     } else {
       localStorage.setItem("mhxy_servers", JSON.stringify(data.servers || ["天府之国"]));
@@ -1578,7 +1563,7 @@ function deleteItem(id: number) {
       ? rows.filter((row: any) => row.serverName !== activeServer)
       : [];
 
-    saveStateValue("mhxy_price_history", next);
+    localStorage.setItem("mhxy_price_history", JSON.stringify(next));
     addLog(`清空价格历史：${activeServer}`);
     alert("当前区服价格历史已清空，请刷新页面");
   }
